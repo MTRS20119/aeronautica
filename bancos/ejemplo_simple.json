@@ -1,0 +1,8 @@
+{
+  "titulo": "Ejemplo — formato simple",
+  "preguntas": [
+    {"tema": "Unidad 1", "enunciado": "¿Cuánto es 2 + 2?", "opciones": ["3", "4", "5"], "correctas": ["4"], "explicacion": "Suma básica."},
+    {"tema": "Unidad 1", "enunciado": "El agua hierve a 100 °C a nivel del mar.", "opciones": ["Verdadero", "Falso"], "correctas": ["Verdadero"]},
+    {"tema": "Unidad 2", "enunciado": "Indicar cuáles son números primos:", "opciones": ["2", "4", "7", "9"], "correctas": ["2", "7"], "multiple": true}
+  ]
+}

@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Práctica de cuestionarios</title>
+<style>
+  :root{
+    --bg:#f6f5f1; --card:#fff; --ink:#1d1d1b; --muted:#6b6a65; --line:#e3e1da;
+    --acc:#2f5d8a; --ok:#2e7d4f; --ok-bg:#e7f4ec; --bad:#b3372e; --bad-bg:#fbeae8;
+    --warn:#9a6a00; --warn-bg:#fff5da;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#17181a; --card:#212226; --ink:#ececea; --muted:#9a9a95; --line:#34353a;
+      --acc:#7fb0e0; --ok:#6fcf97; --ok-bg:#1d3427; --bad:#f08a80; --bad-bg:#3a2220;
+      --warn:#e6b84d; --warn-bg:#3a3020; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:820px;margin:0 auto;padding:24px 16px 60px}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 20px;font-size:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
+  .drop{border:2px dashed var(--line);border-radius:12px;padding:36px 16px;text-align:center;cursor:pointer;color:var(--muted)}
+  .drop.over{border-color:var(--acc);color:var(--acc)}
+  .drop b{color:var(--ink)}
+  button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:9px 16px;cursor:pointer}
+  button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+  button:disabled{opacity:.45;cursor:default}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .temas label,.opts label{display:flex;gap:8px;align-items:center;padding:4px 0;cursor:pointer}
+  .temas .n{color:var(--muted);font-size:13px;margin-left:auto}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px}
+  @media (max-width:600px){.grid2{grid-template-columns:1fr}}
+  h2{font-size:15px;margin:0 0 10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  .top{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--muted);margin-bottom:8px}
+  .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:16px}
+  .bar div{height:100%;background:var(--acc);width:0;transition:width .25s}
+  .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line);color:var(--muted);margin-right:6px}
+  .tag.warn{background:var(--warn-bg);color:var(--warn);border-color:transparent}
+  .q{font-size:18px;margin:12px 0 6px;font-weight:500}
+  .hint{font-size:13px;color:var(--muted);margin-bottom:12px}
+  .img{margin:10px 0}
+  .img img{max-width:100%;border-radius:8px;border:1px solid var(--line);background:#fff}
+  .img a{font-size:13px;color:var(--acc)}
+  .opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin:8px 0;cursor:pointer;transition:background .15s,border-color .15s}
+  .opt:hover{border-color:var(--acc)}
+  .opt input{margin-top:4px;accent-color:var(--acc)}
+  .opt .k{font-weight:600;color:var(--muted);min-width:18px}
+  .opt .mark{margin-left:auto;font-weight:700;white-space:nowrap;padding-left:8px}
+  .opt.ok{background:var(--ok-bg);border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+  .opt.ok .mark{color:var(--ok)}
+  .opt.bad{background:var(--bad-bg);border-color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)}
+  .opt.bad .mark{color:var(--bad)}
+  .opt.miss{border-color:var(--ok);border-style:dashed}
+  .opt.miss .mark{color:var(--ok)}
+  .opt.unk .mark{color:var(--muted)}
+  .locked .opt{cursor:default}
+  .verdict{margin-top:14px;padding:12px 14px;border-radius:10px;font-weight:600}
+  .verdict.ok{background:var(--ok-bg);color:var(--ok)}
+  .verdict.bad{background:var(--bad-bg);color:var(--bad)}
+  .verdict.unk{background:var(--warn-bg);color:var(--warn)}
+  .extra{font-weight:400;font-size:14px;color:var(--ink);margin-top:6px}
+  .actions{display:flex;gap:10px;justify-content:space-between;margin-top:16px;flex-wrap:wrap}
+  .score{font-size:42px;font-weight:700;margin:6px 0}
+  .lista{margin:10px 0 0;padding-left:18px}
+  .lista li{margin:6px 0}
+  .muted{color:var(--muted)}
+  .kbd{font-size:12px;color:var(--muted);text-align:center;margin-top:10px}
+  .hidden{display:none}
+  .bancos{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+  .bancos button{text-align:left;padding:14px;border-radius:10px}
+  .bancos button:hover{border-color:var(--acc)}
+  .bancos button b{display:block;font-size:16px;margin-bottom:2px}
+  .bancos button span{font-size:13px;color:var(--muted)}
+  .num{width:70px;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+  .expl{font-weight:400;font-size:15px;color:var(--ink);margin-top:10px;padding-top:10px;border-top:1px solid rgba(127,127,127,.25);line-height:1.55}
+  .expl-caja{background:var(--bg);border:none;border-radius:10px;padding:10px 12px;margin-top:12px}
+  .reloj{font-variant-numeric:tabular-nums;font-weight:700;font-size:18px;color:var(--ink)}
+  .reloj.poco{color:var(--bad)}
+  .nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+  .nav button{width:38px;height:34px;padding:0;font-size:14px}
+  .nav button.resp{background:var(--acc);border-color:var(--acc);color:#fff}
+  .nav button.act{outline:2px solid var(--ink);outline-offset:1px}
+  .nav button.r-ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+  .nav button.r-bad{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+  .stats div{background:var(--bg);border-radius:10px;padding:10px;text-align:center}
+  .stats b{display:block;font-size:24px}
+  .rev h3{font-size:16px;margin:0 0 8px;font-weight:500}
+  .rev .estado{font-size:13px;font-weight:700;margin-bottom:6px}
+  .rev .estado.ok{color:var(--ok)} .rev .estado.bad{color:var(--bad)} .rev .estado.sr{color:var(--muted)}
+  .err{color:var(--bad);margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="titulo">Práctica de cuestionarios</h1>
+  <p class="sub" id="subtitulo">Elegí un banco de preguntas o cargá un .json desde tu compu.</p>
+
+  <!-- 1. Cargar -->
+  <section id="vCarga">
+    <div class="card hidden" id="cardBancos">
+      <h2>Bancos disponibles</h2>
+      <div class="bancos" id="listaBancos"></div>
+    </div>
+    <div class="card">
+      <div class="drop" id="drop">
+        <b>Arrastrá acá un .json</b><br>o hacé clic para elegirlo de tu compu
+        <input type="file" id="file" accept=".json,application/json" hidden>
+      </div>
+      <div class="err" id="err"></div>
+    </div>
+  </section>
+
+  <!-- 2. Configurar -->
+  <section id="vConfig" class="hidden">
+    <div class="card">
+      <h2>Unidades</h2>
+      <div class="temas" id="temas"></div>
+      <div class="row" style="margin-top:8px">
+        <button id="todos">Todas</button><button id="ninguno">Ninguna</button>
+      </div>
+    </div>
+    <div class="card opts">
+      <h2>Modo</h2>
+      <div class="grid2">
+        <label><input type="radio" name="modo" value="practica" checked> Práctica (te corrige al instante)</label>
+        <label><input type="radio" name="modo" value="examen"> Examen (con tiempo, nota al final)</label>
+      </div>
+      <div id="cfgExamen" class="hidden" style="margin-top:12px">
+        <div class="row" style="margin-bottom:10px">
+          <label>Preguntas: <input type="number" class="num" id="exN" min="1" max="200" value="20"></label>
+          <label>Minutos: <input type="number" class="num" id="exMin" min="1" max="300" value="10"></label>
+          <label><input type="checkbox" id="exSinTiempo"> Sin límite de tiempo</label>
+        </div>
+        <div class="muted" style="font-size:14px;margin-bottom:6px">Calificación:</div>
+        <label><input type="radio" name="calif" value="normal" checked> Normal: cada bien suma 1</label>
+        <label><input type="radio" name="calif" value="resta"> Con descuento: cada mal anula una bien (las no contestadas no suman ni restan)</label>
+        <div class="muted" style="font-size:14px;margin:12px 0 6px">Corrección:</div>
+        <label><input type="radio" name="correccion" value="final" checked> Al final (como en Moodle)</label>
+        <label><input type="radio" name="correccion" value="instante"> Al instante (confirmás cada respuesta y te dice si está bien)</label>
+        <div class="muted" style="font-size:13px;margin-top:6px">El examen usa solo preguntas confirmadas, repartidas entre las unidades elegidas.</div>
+      </div>
+    </div>
+    <div class="card opts" id="cfgPractica">
+      <h2>Opciones</h2>
+      <div class="grid2">
+        <label><input type="checkbox" id="oMezclarQ" checked> Mezclar preguntas</label>
+        <label><input type="checkbox" id="oMezclarO" checked> Mezclar opciones</label>
+        <label><input type="checkbox" id="oSinConf"> Incluir las no confirmadas</label>
+        <label><input type="checkbox" id="oFalladas"> Solo las que más fallo</label>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <label>Cantidad: <select id="oCant">
+          <option value="10">10</option><option value="20">20</option><option value="30">30</option>
+          <option value="0" selected>Todas</option></select></label>
+      </div>
+    </div>
+    <div class="row" style="justify-content:space-between">
+      <span class="muted" id="resumenSel"></span>
+      <div class="row"><button id="otroJson">Cambiar banco</button>
+      <button class="primary" id="empezar">Empezar</button></div>
+    </div>
+  </section>
+
+  <!-- 3. Pregunta -->
+  <section id="vPregunta" class="hidden">
+    <div class="top"><span id="pos"></span><span id="marcador"></span></div>
+    <div class="bar"><div id="barra"></div></div>
+    <div class="card" id="qCard">
+      <div id="tags"></div>
+      <div class="q" id="enunciado"></div>
+      <div class="hint" id="consigna"></div>
+      <div id="imgs"></div>
+      <div id="opciones"></div>
+      <div id="veredicto"></div>
+      <div class="actions">
+        <button id="salir">Terminar</button>
+        <div class="row"><button id="saltar">Saltar</button>
+        <button class="primary" id="accion" disabled>Comprobar</button></div>
+      </div>
+    </div>
+    <div class="kbd">Teclas: 1–9 elegir · Enter comprobar / siguiente</div>
+  </section>
+
+  <!-- 3b. Examen -->
+  <section id="vExamen" class="hidden">
+    <div class="top"><span id="exPos"></span><span id="reloj" class="reloj"></span></div>
+    <div class="nav" id="exNav"></div>
+    <div class="card">
+      <div id="exTags"></div>
+      <div class="q" id="exEnun"></div>
+      <div class="hint" id="exCons"></div>
+      <div id="exImgs"></div>
+      <div id="exOpts"></div>
+      <div id="exVeredicto"></div>
+      <div class="actions">
+        <div class="row"><button id="exAnt">← Anterior</button><button id="exLimpiar">Borrar respuesta</button></div>
+        <div class="row"><button id="exSig">Siguiente →</button>
+        <button class="primary" id="exConfirmar">Confirmar</button>
+        <button class="primary" id="exEntregar">Entregar</button></div>
+      </div>
+    </div>
+    <div class="kbd" id="exKbd">Teclas: 1–9 elegir · ← → moverse entre preguntas</div>
+  </section>
+
+  <!-- 4b. Resultado examen -->
+  <section id="vFinExamen" class="hidden">
+    <div class="card">
+      <h2>Resultado del examen</h2>
+      <div class="score" id="exNota"></div>
+      <div id="exDetalle"></div>
+      <div class="actions">
+        <button id="exConfig">Cambiar opciones</button>
+        <button class="primary" id="exOtro">Otro examen</button>
+      </div>
+    </div>
+    <div id="exRevision"></div>
+  </section>
+
+  <!-- 4. Resultado -->
+  <section id="vFin" class="hidden">
+    <div class="card">
+      <h2>Resultado</h2>
+      <div class="score" id="score"></div>
+      <div class="muted" id="scoreTxt"></div>
+      <div id="falladasBox"></div>
+      <div class="actions">
+        <button id="volverConfig">Cambiar opciones</button>
+        <div class="row"><button id="repetirFall">Repasar las falladas</button>
+        <button class="primary" id="repetir">Otra vuelta</button></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+// ---------- utilidades ----------
+const $ = id => document.getElementById(id);
+const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9<>=%]/g, "");
+const mezclar = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const mostrar = v => ["vCarga", "vConfig", "vPregunta", "vFin", "vExamen", "vFinExamen"].forEach(x => $(x).classList.toggle("hidden", x !== v));
+
+// Estadísticas por pregunta (quedan guardadas en este navegador)
+let stats = {};
+try { stats = JSON.parse(localStorage.getItem("practica_stats") || "{}"); } catch (e) { stats = {}; }
+const guardarStats = () => { try { localStorage.setItem("practica_stats", JSON.stringify(stats)); } catch (e) {} };
+
+// ---------- cargar json ----------
+let banco = [];
+
+function convertir(datos) {
+  // Acepta: una lista de preguntas o {"titulo": ..., "preguntas": [...]}
+  // Cada pregunta necesita "enunciado", "opciones" y "correctas" (o "respuesta").
+  if (!Array.isArray(datos)) datos = datos.preguntas || [];
+  return datos.map((b, i) => {
+    const opciones = (b.opciones || []).map(o => typeof o === "string" ? o : o.texto);
+    const corrSrc = (b.correctas && b.correctas.length ? b.correctas : b.respuesta) || [];
+    const corr = new Set(corrSrc.map(norm));
+    // Sin "descartadas": las opciones que no son correctas se toman como incorrectas
+    const desc = b.descartadas ? new Set(b.descartadas.map(norm))
+                               : new Set(opciones.map(norm).filter(n => !corr.has(n)));
+    const fuentes = b.fuente_ok || (b.fuente ? Object.fromEntries([...corr].map(n => [n, b.fuente])) : {});
+    const opts = opciones.map(t => {
+      const n = norm(t);
+      return { texto: t, n, estado: corr.has(n) ? "ok" : desc.has(n) ? "mal" : "?", fuente: fuentes[n] };
+    });
+    const tema = b.tema || b.unidad || (b.cmid ? "cmid " + b.cmid : "General");
+    const completa = b.completa !== undefined ? b.completa : opts.some(o => o.estado === "ok") && !opts.some(o => o.estado === "?");
+    const otrasFuentes = [...new Set(opts.filter(o => o.estado === "ok" && o.fuente && o.fuente !== "Moodle" && o.fuente !== "descarte").map(o => o.fuente))];
+    return {
+      id: norm(tema).slice(0, 12) + ":" + norm(b.enunciado).slice(0, 80) + ":" + opts.map(o => o.n).sort().join("|").slice(0, 60),
+      tema, enunciado: b.enunciado, imagenes: b.imagenes || [],
+      tipo: b.tipo || (opciones.length === 2 && opciones.every(o => /^(verdadero|falso)$/i.test(o)) ? "truefalse" : "multichoice"),
+      multiple: !!b.multiple || opts.filter(o => o.estado === "ok").length > 1,
+      opts, completa, otrasFuentes, notas: b.notas || (b.nota ? [b.nota] : []),
+      explicacion: (b.explicacion || "").trim(),
+      tieneRespuesta: opts.some(o => o.estado === "ok"),
+    };
+  }).filter(q => q.opts.length);
+}
+
+let nombreBanco = "";
+function procesar(texto, nombre) {
+  $("err").textContent = "";
+  try {
+    const datos = JSON.parse(texto);
+    if (!Array.isArray(datos) && !Array.isArray(datos.preguntas)) throw new Error("El json no es una lista de preguntas.");
+    banco = convertir(datos);
+    if (!banco.length) throw new Error("No encontré preguntas en el archivo.");
+    nombreBanco = (!Array.isArray(datos) && datos.titulo) || nombre;
+    $("titulo").textContent = nombreBanco;
+    $("subtitulo").textContent = `${banco.length} preguntas`;
+    document.title = "Práctica — " + nombreBanco;
+    armarConfig();
+    mostrar("vConfig");
+  } catch (e) { $("err").textContent = "No pude leer el archivo: " + e.message; }
+}
+function leerArchivo(f) {
+  const r = new FileReader();
+  r.onload = () => procesar(r.result, bonito(f.name));
+  r.readAsText(f, "utf-8");
+}
+const bonito = archivo => archivo.replace(/\.json$/i, "").replace(/[_-]+/g, " ").replace(/^./, c => c.toUpperCase());
+
+// ---------- bancos publicados junto a la página (GitHub Pages) ----------
+// 1) Si existe bancos/index.json, se usa esa lista.
+// 2) Si no, en GitHub Pages se listan solos los .json de la carpeta bancos/ del repo.
+async function listarBancos() {
+  try {
+    const r = await fetch("bancos/index.json", { cache: "no-store" });
+    if (r.ok) {
+      const lista = await r.json();
+      return lista.map(x => typeof x === "string" ? { archivo: x, nombre: bonito(x) }
+                                               : { archivo: x.archivo, nombre: x.nombre || bonito(x.archivo), desc: x.descripcion });
+    }
+  } catch (e) {}
+  if (location.hostname.endsWith(".github.io")) {
+    const owner = location.hostname.split(".")[0];
+    const partes = location.pathname.split("/").filter(Boolean);
+    const repo = partes.length && !partes[0].endsWith(".html") ? partes[0] : location.hostname;
+    try {
+      const r = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/bancos`);
+      if (r.ok) {
+        return (await r.json()).filter(f => f.type === "file" && /\.json$/i.test(f.name) && f.name !== "index.json")
+          .map(f => ({ archivo: f.name, nombre: bonito(f.name) }));
+      }
+    } catch (e) {}
+  }
+  return [];
+}
+async function abrirBanco(b) {
+  $("err").textContent = "Cargando…";
+  try {
+    const r = await fetch("bancos/" + encodeURIComponent(b.archivo), { cache: "no-store" });
+    if (!r.ok) throw new Error(`no se encontró bancos/${b.archivo}`);
+    procesar(await r.text(), b.nombre);
+  } catch (e) { $("err").textContent = "No pude abrir el banco: " + e.message; }
+}
+listarBancos().then(lista => {
+  if (!lista.length) return;
+  $("cardBancos").classList.remove("hidden");
+  $("listaBancos").innerHTML = lista.map((b, i) =>
+    `<button data-i="${i}"><b>${esc(b.nombre)}</b><span>${esc(b.desc || b.archivo)}</span></button>`).join("");
+  $("listaBancos").querySelectorAll("button").forEach(btn => btn.onclick = () => abrirBanco(lista[+btn.dataset.i]));
+});
+const drop = $("drop");
+drop.onclick = () => $("file").click();
+$("file").onchange = e => e.target.files[0] && leerArchivo(e.target.files[0]);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); e.dataTransfer.files[0] && leerArchivo(e.dataTransfer.files[0]); };
+
+// ---------- configuración ----------
+function armarConfig() {
+  const temas = {};
+  banco.forEach(q => temas[q.tema] = (temas[q.tema] || 0) + 1);
+  $("temas").innerHTML = Object.keys(temas).sort().map(t =>
+    `<label><input type="checkbox" class="tema" value="${esc(t)}" checked> ${esc(t)} <span class="n">${temas[t]} preguntas</span></label>`).join("");
+  document.querySelectorAll(".tema, #oSinConf, #oFalladas").forEach(el => el.onchange = actualizarResumen);
+  actualizarResumen();
+}
+$("todos").onclick = () => { document.querySelectorAll(".tema").forEach(c => c.checked = true); actualizarResumen(); };
+$("ninguno").onclick = () => { document.querySelectorAll(".tema").forEach(c => c.checked = false); actualizarResumen(); };
+$("otroJson").onclick = () => { $("file").value = ""; $("err").textContent = ""; mostrar("vCarga"); };
+
+function seleccion() {
+  const temas = new Set([...document.querySelectorAll(".tema:checked")].map(c => c.value));
+  let qs = banco.filter(q => temas.has(q.tema) && q.tieneRespuesta && ($("oSinConf").checked || q.completa));
+  if ($("oFalladas").checked) {
+    qs = qs.filter(q => (stats[q.id]?.mal || 0) > 0)
+      .sort((a, b) => (stats[b.id].mal / (stats[b.id].vistas || 1)) - (stats[a.id].mal / (stats[a.id].vistas || 1)));
+  }
+  return qs;
+}
+function actualizarResumen() {
+  const examen = modoActual() === "examen";
+  $("cfgExamen").classList.toggle("hidden", !examen);
+  $("cfgPractica").classList.toggle("hidden", examen);
+  if (examen) {
+    leerExCfg();
+    const n = poolExamen().reduce((s, p) => s + p.length, 0);
+    $("resumenSel").textContent = n >= EX_N ? `${n} preguntas confirmadas para sortear`
+      : n ? `Solo hay ${n} preguntas confirmadas: el examen tendrá ${n}` : "No hay preguntas confirmadas con esa selección";
+    $("empezar").disabled = !n;
+    return;
+  }
+  const n = seleccion().length;
+  $("resumenSel").textContent = n ? `${n} preguntas disponibles` : ($("oFalladas").checked ? "Todavía no fallaste ninguna de estas 🎉" : "No hay preguntas con esa selección");
+  $("empezar").disabled = !n;
+}
+
+// ---------- sesión ----------
+let cola = [], idx = 0, bien = 0, respondidas = 0, falladas = [], actual = null, comprobada = false;
+
+function empezar(lista) {
+  let qs = lista || seleccion();
+  if (!lista && $("oMezclarQ").checked) qs = mezclar(qs);
+  if (lista && $("oMezclarQ").checked) qs = mezclar(qs);
+  const cant = +$("oCant").value;
+  if (!lista && cant) qs = qs.slice(0, cant);
+  cola = qs; idx = 0; bien = 0; respondidas = 0; falladas = [];
+  mostrar("vPregunta");
+  pintar();
+}
+$("empezar").onclick = () => modoActual() === "examen" ? empezarExamen() : empezar();
+
+function pintar() {
+  if (idx >= cola.length) return fin();
+  comprobada = false;
+  const q = cola[idx];
+  actual = { q, opts: $("oMezclarO").checked && q.tipo !== "truefalse" ? mezclar(q.opts) : q.opts.slice() };
+  $("pos").textContent = `Pregunta ${idx + 1} de ${cola.length}`;
+  $("marcador").textContent = respondidas ? `${bien}/${respondidas} bien` : "";
+  $("barra").style.width = (idx / cola.length * 100) + "%";
+  const st = stats[q.id];
+  $("tags").innerHTML = `<span class="tag">${esc(q.tema)}</span>` +
+    (!q.completa ? `<span class="tag warn">sin confirmar</span>` : "") +
+    (st?.mal ? `<span class="tag">fallada ${st.mal} de ${st.vistas}</span>` : "");
+  $("enunciado").textContent = q.enunciado;
+  $("consigna").textContent = q.multiple ? "Seleccioná una o más" : "Seleccioná una";
+  $("imgs").innerHTML = q.imagenes.map(src =>
+    `<div class="img"><img src="${esc(src)}" alt="Figura de la pregunta" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'muted',innerHTML:'No se pudo cargar la figura (hay que estar logueado en el campus). <a target=_blank href=&quot;${esc(src)}&quot;>Abrir figura</a>'}))"></div>`).join("");
+  const tipoInput = q.multiple ? "checkbox" : "radio";
+  $("opciones").className = "";
+  $("opciones").innerHTML = actual.opts.map((o, i) =>
+    `<label class="opt" data-i="${i}"><input type="${tipoInput}" name="op" value="${i}">
+      <span class="k">${q.tipo === "truefalse" ? "" : String.fromCharCode(97 + i) + "."}</span>
+      <span>${esc(o.texto)}</span><span class="mark"></span></label>`).join("");
+  $("opciones").querySelectorAll("input").forEach(inp => inp.onchange = () => { $("accion").disabled = !elegidas().length; });
+  $("veredicto").innerHTML = "";
+  $("accion").textContent = "Comprobar";
+  $("accion").disabled = true;
+  $("saltar").classList.remove("hidden");
+}
+const elegidas = () => [...$("opciones").querySelectorAll("input:checked")].map(i => +i.value);
+
+function comprobar() {
+  comprobada = true;
+  const q = actual.q, sel = new Set(elegidas());
+  let correcto = true, hayDudas = false;
+  $("opciones").classList.add("locked");
+  $("opciones").querySelectorAll(".opt").forEach(el => {
+    const i = +el.dataset.i, o = actual.opts[i], marcada = sel.has(i);
+    el.querySelector("input").disabled = true;
+    const mk = el.querySelector(".mark");
+    if (o.estado === "ok") {
+      if (marcada) { el.classList.add("ok"); mk.textContent = "✔"; }
+      else { el.classList.add("miss"); mk.textContent = "✔ faltó"; correcto = false; }
+    } else if (o.estado === "mal") {
+      if (marcada) { el.classList.add("bad"); mk.textContent = "✘"; correcto = false; }
+    } else {
+      el.classList.add("unk"); mk.textContent = "?"; hayDudas = true;
+      if (marcada) hayDudas = true;
+    }
+  });
+  respondidas++;
+  if (correcto) bien++; else falladas.push(q);
+  const s = stats[q.id] || (stats[q.id] = { vistas: 0, mal: 0 });
+  s.vistas++; if (!correcto) s.mal++; guardarStats();
+
+  let extra = "";
+  if (q.otrasFuentes.length) extra += `<div class="extra">Respuesta según: ${q.otrasFuentes.map(esc).join("; ")}</div>`;
+  q.notas.forEach(n => extra += `<div class="extra">${esc(n)}</div>`);
+  extra += htmlExpl(q);
+  if (hayDudas) extra += `<div class="extra">Las opciones con “?” todavía no están confirmadas.</div>`;
+  const cls = correcto ? (hayDudas ? "unk" : "ok") : "bad";
+  const txt = correcto ? "¡Correcto!" : (q.multiple ? "Incorrecto: revisá las marcadas y las que faltaron." : "Incorrecto.");
+  $("veredicto").innerHTML = `<div class="verdict ${cls}">${txt}${extra}</div>`;
+  $("marcador").textContent = `${bien}/${respondidas} bien`;
+  $("accion").textContent = idx + 1 < cola.length ? "Siguiente" : "Ver resultado";
+  $("accion").disabled = false;
+  $("saltar").classList.add("hidden");
+}
+$("accion").onclick = () => comprobada ? (idx++, pintar()) : comprobar();
+$("saltar").onclick = () => { idx++; pintar(); };
+$("salir").onclick = fin;
+
+document.addEventListener("keydown", e => {
+  if ($("vPregunta").classList.contains("hidden")) return;
+  if (e.key === "Enter") { e.preventDefault(); if (!$("accion").disabled) $("accion").click(); return; }
+  const n = parseInt(e.key, 10);
+  if (!comprobada && n >= 1 && n <= 9) {
+    const inp = $("opciones").querySelectorAll("input")[n - 1];
+    if (inp) { inp.checked = inp.type === "checkbox" ? !inp.checked : true; inp.onchange(); }
+  }
+});
+
+// ---------- fin ----------
+function fin() {
+  mostrar("vFin");
+  const pct = respondidas ? Math.round(bien / respondidas * 100) : 0;
+  $("score").textContent = respondidas ? pct + "%" : "—";
+  $("scoreTxt").textContent = `${bien} bien de ${respondidas} respondidas` + (cola.length > respondidas ? ` (${cola.length - respondidas} sin responder)` : "");
+  $("falladasBox").innerHTML = falladas.length
+    ? `<h2 style="margin-top:18px">Para repasar</h2><ol class="lista">${falladas.map(q =>
+        `<li>${esc(q.enunciado)}<br><span class="muted">→ ${q.opts.filter(o => o.estado === "ok").map(o => esc(o.texto)).join(" · ")}</span></li>`).join("")}</ol>`
+    : "";
+  $("repetirFall").disabled = !falladas.length;
+}
+$("repetir").onclick = () => empezar();
+$("repetirFall").onclick = () => empezar(falladas.slice());
+$("volverConfig").onclick = () => { actualizarResumen(); mostrar("vConfig"); };
+
+// ================= MODO EXAMEN =================
+let EX_N = 20, EX_MIN = 10;
+let EX_LIBRE = false;
+const leerExCfg = () => {
+  EX_LIBRE = $("exSinTiempo").checked;
+  EX_N = Math.max(1, parseInt($("exN").value, 10) || 20);
+  EX_MIN = Math.max(1, parseFloat($("exMin").value) || 10);
+};
+const modoActual = () => document.querySelector("input[name=modo]:checked").value;
+document.querySelectorAll("input[name=modo]").forEach(r => r.onchange = actualizarResumen);
+$("exN").oninput = actualizarResumen;
+$("exSinTiempo").onchange = () => { $("exMin").disabled = $("exSinTiempo").checked; };
+
+function poolExamen() {
+  const temas = [...document.querySelectorAll(".tema:checked")].map(c => c.value);
+  return temas.map(t => banco.filter(q => q.tema === t && q.completa && q.tieneRespuesta));
+}
+
+let ex = null;
+
+function empezarExamen() {
+  leerExCfg();
+  // Reparto equilibrado: se toma una pregunta de cada unidad por turno (en orden al azar)
+  const pools = poolExamen().map(mezclar).filter(p => p.length);
+  const sel = [];
+  while (sel.length < EX_N && pools.some(p => p.length)) {
+    for (const p of mezclar(pools)) if (p.length && sel.length < EX_N) sel.push(p.pop());
+  }
+  ex = {
+    qs: mezclar(sel).map(q => ({ q, opts: q.tipo === "truefalse" ? q.opts.slice() : mezclar(q.opts) })),
+    resp: sel.map(() => new Set()),
+    idx: 0,
+    calif: document.querySelector("input[name=calif]:checked").value,
+    instante: document.querySelector("input[name=correccion]:checked").value === "instante",
+    bloq: sel.map(() => null),   // en modo "al instante": "ok" / "bad" cuando se confirmó
+    inicio: Date.now(), libre: EX_LIBRE,
+    fin: Date.now() + EX_MIN * 60 * 1000,
+    timer: null, entregado: false,
+  };
+  ex.timer = setInterval(tick, 250);
+  tick();
+  mostrar("vExamen");
+  pintarEx();
+}
+
+function tick() {
+  if (!ex || ex.entregado) return;
+  if (ex.libre) {
+    const s = Math.floor((Date.now() - ex.inicio) / 1000);
+    $("reloj").textContent = `⏱ ${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    $("reloj").classList.remove("poco");
+    return;
+  }
+  const ms = Math.max(0, ex.fin - Date.now());
+  const s = Math.ceil(ms / 1000);
+  $("reloj").textContent = `⏱ ${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  $("reloj").classList.toggle("poco", s <= 60);
+  if (ms <= 0) entregar(true);
+}
+
+function pintarEx() {
+  const { q, opts } = ex.qs[ex.idx], r = ex.resp[ex.idx];
+  const contestadas = ex.resp.filter(s => s.size).length;
+  $("exPos").textContent = textoPos();
+  $("exNav").innerHTML = ex.qs.map((_, i) =>
+    `<button class="${claseNav(i)} ${i === ex.idx ? "act" : ""}" data-i="${i}">${i + 1}</button>`).join("");
+  $("exNav").querySelectorAll("button").forEach(b => b.onclick = () => { ex.idx = +b.dataset.i; pintarEx(); });
+  $("exTags").innerHTML = `<span class="tag">${esc(q.tema)}</span>`;
+  $("exEnun").textContent = q.enunciado;
+  $("exCons").textContent = q.multiple ? "Seleccioná una o más" : "Seleccioná una";
+  $("exImgs").innerHTML = htmlImgs(q);
+  const tipo = q.multiple ? "checkbox" : "radio";
+  const b = ex.bloq[ex.idx];
+  $("exOpts").className = b ? "locked" : "";
+  $("exOpts").innerHTML = opts.map((o, i) => {
+    let cls = "", mk = "";
+    if (b) {
+      if (o.estado === "ok") { cls = r.has(i) ? "ok" : "miss"; mk = r.has(i) ? "✔" : (q.multiple ? "✔ faltó" : "✔ correcta"); }
+      else if (r.has(i)) { cls = "bad"; mk = "✘"; }
+    }
+    return `<label class="opt ${cls}"><input type="${tipo}" name="exop" value="${i}" ${r.has(i) ? "checked" : ""} ${b ? "disabled" : ""}>
+      <span class="k">${q.tipo === "truefalse" ? "" : String.fromCharCode(97 + i) + "."}</span>
+      <span>${esc(o.texto)}</span><span class="mark">${mk}</span></label>`;
+  }).join("");
+  $("exVeredicto").innerHTML = b ? `<div class="verdict ${b}">${b === "ok" ? "¡Correcto!" : "Incorrecto."}${
+    q.otrasFuentes.length ? `<div class="extra">Respuesta según: ${q.otrasFuentes.map(esc).join("; ")}</div>` : ""}${
+    q.notas.map(n => `<div class="extra">${esc(n)}</div>`).join("")}${htmlExpl(q)}</div>` : "";
+  $("exConfirmar").classList.toggle("hidden", !ex.instante || !!b);
+  $("exConfirmar").disabled = !r.size;
+  $("exLimpiar").classList.toggle("hidden", !!b);
+  $("exKbd").textContent = ex.instante
+    ? "Teclas: 1–9 elegir · Enter confirmar · ← → moverse entre preguntas"
+    : "Teclas: 1–9 elegir · ← → moverse entre preguntas";
+  $("exOpts").querySelectorAll("input").forEach(inp => inp.onchange = () => {
+    ex.resp[ex.idx] = new Set([...$("exOpts").querySelectorAll("input:checked")].map(x => +x.value));
+    $("exConfirmar").disabled = !ex.resp[ex.idx].size;
+    actualizarNav();
+  });
+  $("exAnt").disabled = ex.idx === 0;
+  $("exSig").disabled = ex.idx === ex.qs.length - 1;
+}
+function textoPos() {
+  let t = `Pregunta ${ex.idx + 1} de ${ex.qs.length} · ${ex.resp.filter(s => s.size).length} contestadas`;
+  if (ex.instante) t += ` · ${ex.bloq.filter(x => x === "ok").length} bien, ${ex.bloq.filter(x => x === "bad").length} mal`;
+  return t;
+}
+function claseNav(i) {
+  if (ex.bloq[i]) return "r-" + ex.bloq[i];
+  return ex.resp[i].size ? "resp" : "";
+}
+function actualizarNav() {
+  $("exNav").querySelectorAll("button").forEach((b, i) => { b.classList.remove("resp", "r-ok", "r-bad"); const c = claseNav(i); if (c) b.classList.add(c); });
+  $("exPos").textContent = textoPos();
+}
+function htmlExpl(q, enCaja) {
+  if (!q.explicacion) return "";
+  const t = esc(q.explicacion).replace(/\n/g, "<br>");
+  return enCaja ? `<div class="expl expl-caja"><b>¿Por qué?</b> ${t}</div>` : `<div class="expl"><b>¿Por qué?</b> ${t}</div>`;
+}
+function htmlImgs(q) {
+  return q.imagenes.map(src =>
+    `<div class="img"><img src="${esc(src)}" alt="Figura de la pregunta" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'muted',innerHTML:'No se pudo cargar la figura (hay que estar logueado en el campus). <a target=_blank href=&quot;${esc(src)}&quot;>Abrir figura</a>'}))"></div>`).join("");
+}
+$("exAnt").onclick = () => { if (ex.idx > 0) { ex.idx--; pintarEx(); } };
+$("exSig").onclick = () => { if (ex.idx < ex.qs.length - 1) { ex.idx++; pintarEx(); } };
+$("exLimpiar").onclick = () => { if (!ex.bloq[ex.idx]) { ex.resp[ex.idx] = new Set(); pintarEx(); } };
+$("exConfirmar").onclick = () => {
+  if (!ex.instante || ex.bloq[ex.idx] || !ex.resp[ex.idx].size) return;
+  ex.bloq[ex.idx] = corregir(ex.qs[ex.idx], ex.resp[ex.idx]);
+  const ok = ex.bloq.filter(x => x === "ok").length, mal = ex.bloq.filter(x => x === "bad").length;
+  pintarEx();
+};
+$("exEntregar").onclick = () => {
+  const faltan = ex.resp.filter(s => !s.size).length;
+  if (faltan && !confirm(`Te quedan ${faltan} sin contestar. ¿Entregar igual?`)) return;
+  entregar(false);
+};
+
+function corregir(item, resp) {
+  if (!resp.size) return "sr";
+  const ok = new Set(item.opts.map((o, i) => o.estado === "ok" ? i : -1).filter(i => i >= 0));
+  return ok.size === resp.size && [...resp].every(i => ok.has(i)) ? "ok" : "bad";
+}
+
+function entregar(porTiempo) {
+  if (ex.entregado) return;
+  ex.entregado = true;
+  clearInterval(ex.timer);
+  const res = ex.qs.map((it, i) => corregir(it, ex.resp[i]));
+  const bien = res.filter(r => r === "ok").length, mal = res.filter(r => r === "bad").length,
+        sr = res.filter(r => r === "sr").length, total = ex.qs.length;
+  // Estadísticas (las no contestadas no cuentan como vistas)
+  ex.qs.forEach((it, i) => {
+    if (res[i] === "sr") return;
+    const s = stats[it.q.id] || (stats[it.q.id] = { vistas: 0, mal: 0 });
+    s.vistas++; if (res[i] === "bad") s.mal++;
+  });
+  guardarStats();
+
+  const ptsNormal = bien, ptsResta = Math.max(0, bien - mal);
+  const pts = ex.calif === "resta" ? ptsResta : ptsNormal;
+  const nota = v => (v / total * 10).toFixed(2).replace(".", ",");
+  const usado = (Date.now() - ex.inicio) / 1000;
+  const dur = porTiempo ? "Se terminó el tiempo" : `Tiempo usado: ${Math.floor(usado / 60)} min ${Math.round(usado % 60)} s`;
+
+  $("exNota").textContent = `${nota(pts)} / 10`;
+  $("exDetalle").innerHTML = `
+    <div class="muted">${ex.calif === "resta" ? "Calificación con descuento (cada mal anula una bien)" : "Calificación normal"} · ${dur}</div>
+    <div class="stats"><div><b style="color:var(--ok)">${bien}</b>bien</div><div><b style="color:var(--bad)">${mal}</b>mal</div><div><b>${sr}</b>sin contestar</div></div>
+    <div class="muted" style="font-size:14px">
+      Puntaje: ${ex.calif === "resta" ? `${bien} − ${mal} = ${pts}` : pts} de ${total} ·
+      con el otro método te daría ${nota(ex.calif === "resta" ? ptsNormal : ptsResta)}
+    </div>`;
+
+  $("exRevision").innerHTML = ex.qs.map((it, i) => {
+    const r = res[i], resp = ex.resp[i];
+    const opts = it.opts.map((o, j) => {
+      const m = resp.has(j);
+      let cls = "", mk = "";
+      if (o.estado === "ok") { cls = m ? "ok" : "miss"; mk = m ? "✔" : "✔ correcta"; }
+      else if (m) { cls = "bad"; mk = "✘ tu respuesta"; }
+      return `<div class="opt ${cls}"><span class="k">${it.q.tipo === "truefalse" ? "" : String.fromCharCode(97 + j) + "."}</span><span>${esc(o.texto)}</span><span class="mark">${mk}</span></div>`;
+    }).join("");
+    const est = { ok: ["ok", "✔ Bien"], bad: ["bad", "✘ Mal"], sr: ["sr", "— Sin contestar"] }[r];
+    const fuente = it.q.otrasFuentes.length ? `<div class="hint">Respuesta según: ${it.q.otrasFuentes.map(esc).join("; ")}</div>` : "";
+    return `<div class="card rev" id="rev${i}"><div class="estado ${est[0]}">${i + 1}. ${est[1]} <span class="tag" style="margin-left:6px">${esc(it.q.tema)}</span></div>
+      <h3>${esc(it.q.enunciado)}</h3>${htmlImgs(it.q)}${opts}${fuente}${htmlExpl(it.q, true)}</div>`;
+  }).join("");
+  mostrar("vFinExamen");
+  window.scrollTo(0, 0);
+}
+$("exOtro").onclick = empezarExamen;
+$("exConfig").onclick = () => { actualizarResumen(); mostrar("vConfig"); };
+
+document.addEventListener("keydown", e => {
+  if ($("vExamen").classList.contains("hidden")) return;
+  if (e.key === "ArrowRight") return $("exSig").click();
+  if (e.key === "ArrowLeft") return $("exAnt").click();
+  if (e.key === "Enter" && ex.instante) {
+    e.preventDefault();
+    if (!ex.bloq[ex.idx]) return $("exConfirmar").click();
+    return $("exSig").click();
+  }
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= 9 && !ex.bloq[ex.idx]) {
+    const inp = $("exOpts").querySelectorAll("input")[n - 1];
+    if (inp) { inp.checked = inp.type === "checkbox" ? !inp.checked : true; inp.onchange(); }
+  }
+});
+</script>
+</body>
+</html>
