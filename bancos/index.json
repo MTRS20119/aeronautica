@@ -1,4 +1,4 @@
 [
   {"archivo": "materiales_metalicos.json", "nombre": "Materiales Metálicos", "descripcion": "Q05 a Q10, Q14 y Q15"},
-  {"archivo": "ejemplo_simple.json", "nombre": "Ejemplo (formato simple)", "descripcion": "Para probar el formato"}
+  {"archivo": "conocimientos_aeronauticos_2.json", "nombre": "Conocimientos Aeronáuticos y Espaciales II", "descripcion": "Unidades 1 a 14"}
 ]
