@@ -357,7 +357,7 @@ drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); e.dataTr
 function armarConfig() {
   const temas = {};
   banco.forEach(q => temas[q.tema] = (temas[q.tema] || 0) + 1);
-  $("temas").innerHTML = Object.keys(temas).sort().map(t =>
+  $("temas").innerHTML = Object.keys(temas).sort((a, b) => a.localeCompare(b, "es", {numeric: true})).map(t =>
     `<label><input type="checkbox" class="tema" value="${esc(t)}" checked> ${esc(t)} <span class="n">${temas[t]} preguntas</span></label>`).join("");
   document.querySelectorAll(".tema, #oSinConf, #oFalladas").forEach(el => el.onchange = actualizarResumen);
   actualizarResumen();
